@@ -8,18 +8,28 @@ import (
 )
 
 type Config struct {
-	Port string
+	Port       string
+	DbHost     string
+	DbUser     string
+	DbPassword string
+	DbName     string
+	DbPort     string
 }
 
 func Load() *Config {
 	err := godotenv.Load()
 
 	if err != nil {
-		log.Fatal("Error loading .env")
+		log.Println("Error loading .env")
 	}
 
 	return &Config{
-		Port: LoadEnv("PORT", "3000"),
+		Port:       LoadEnv("PORT", "3000"),
+		DbHost:     LoadEnv("DB_HOST", "localhost"),
+		DbUser:     LoadEnv("DB_USER", "postgres"),
+		DbPassword: LoadEnv("DB_PASSWORD", ""),
+		DbName:     LoadEnv("DB_NAME", "url_shorter_db"),
+		DbPort:     LoadEnv("DB_PORT", "5432"),
 	}
 }
 
