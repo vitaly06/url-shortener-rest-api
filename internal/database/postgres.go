@@ -3,6 +3,7 @@ package database
 import (
 	"fmt"
 
+	"github.com/vitaly06/url-shortener-rest-api/internal/domain"
 	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -18,4 +19,8 @@ func ConnectDb(host, user, password, name, port string) (*gorm.DB, error) {
 	)
 
 	return db, err
+}
+
+func AutoMigrate(db *gorm.DB) error {
+	return db.AutoMigrate(&domain.User{})
 }
