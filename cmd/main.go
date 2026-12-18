@@ -26,14 +26,20 @@ func main() {
 		log.Printf("[WARNING] Не удалось выполнить автомиграцию: %v", err)
 	}
 
+	rdb, err := database.ConnectRedis(cfg.RedisAddr, cfg.RedisPassword)
+	if err != nil {
+		log.Fatalf("[ERROR] Failed to connect to Redis: %v", err)
+	}
+
 	app := fiber.New()
 
 	// User module
 	userR := repository.NewUserRepository(db)
+	tokenR := repository.NewTokenRepository(rdb)
 
 	// Auth module
-	authS := service.NewAuthService(userR)
-	authH := handler.NewAuthHandler(authS)
+	authS := service.NewAuthService(userR, tokenR, cfg.JwtSecret, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
+	authH := handler.NewAuthHandler(authS, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 
 	// Routes
 	routes.AuthRoutes(app, authH)
