@@ -22,5 +22,5 @@ func ConnectDb(host, user, password, name, port string) (*gorm.DB, error) {
 }
 
 func AutoMigrate(db *gorm.DB) error {
-	return db.AutoMigrate(&domain.User{}, &domain.Link{})
+	return db.AutoMigrate(&domain.User{}, &domain.Link{}, &domain.Click{})
 }

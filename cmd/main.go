@@ -41,10 +41,13 @@ func main() {
 	authS := service.NewAuthService(userR, tokenR, cfg.JwtSecret, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 	authH := handler.NewAuthHandler(authS, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 
+	// Click module
+	clickR := repository.NewClickRepository(db)
+
 	// Link module
 	linkR := repository.NewLinkRepository(db)
-	linkS := service.NewLinkService(linkR)
-	linkH := handler.NewLinkHandler(linkS)
+	linkS := service.NewLinkService(linkR, clickR)
+	linkH := handler.NewLinkHandler(linkS, cfg.BaseURL)
 
 	// Routes
 	routes.AuthRoutes(app, authH)

@@ -25,11 +25,14 @@ func NewAuthHandler(authService *service.AuthService, accessTTL, refreshTTL time
 }
 
 func (h *AuthHandler) setAuthCookies(c fiber.Ctx, tokens *service.TokenPair) {
+	now := time.Now()
+
 	c.Cookie(&fiber.Cookie{
 		Name:     "access_token",
 		Value:    tokens.AccessToken,
 		HTTPOnly: true,
 		SameSite: "Lax",
+		Expires:  now.Add(h.accessTTL),
 		MaxAge:   int(h.accessTTL.Seconds()),
 		Path:     "/",
 	})
@@ -39,17 +42,21 @@ func (h *AuthHandler) setAuthCookies(c fiber.Ctx, tokens *service.TokenPair) {
 		Value:    tokens.RefreshToken,
 		HTTPOnly: true,
 		SameSite: "Lax",
+		Expires:  now.Add(h.refreshTTL),
 		MaxAge:   int(h.refreshTTL.Seconds()),
 		Path:     "/auth",
 	})
 }
 
 func (h *AuthHandler) clearAuthCookies(c fiber.Ctx) {
+	expired := time.Unix(0, 0)
+
 	c.Cookie(&fiber.Cookie{
 		Name:     "access_token",
 		Value:    "",
 		HTTPOnly: true,
 		SameSite: "Lax",
+		Expires:  expired,
 		MaxAge:   -1,
 		Path:     "/",
 	})
@@ -59,6 +66,7 @@ func (h *AuthHandler) clearAuthCookies(c fiber.Ctx) {
 		Value:    "",
 		HTTPOnly: true,
 		SameSite: "Lax",
+		Expires:  expired,
 		MaxAge:   -1,
 		Path:     "/auth",
 	})

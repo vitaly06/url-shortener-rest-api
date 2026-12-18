@@ -9,5 +9,6 @@ import (
 func LinkRoutes(router fiber.Router, handler *handler.LinkHandler, JwtSecret string) {
 	router.Post("/code/create", middleware.AuthRequired(JwtSecret), handler.CreateLink)
 	router.Get("/:code", handler.RedirectLink)
+	router.Get("/links/:code/statistic", middleware.AuthRequired(JwtSecret), handler.LinkStatistic)
 
 }

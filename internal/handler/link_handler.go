@@ -11,11 +11,13 @@ import (
 
 type LinkHandler struct {
 	linkService *service.LinkService
+	baseURL     string
 }
 
-func NewLinkHandler(linkS *service.LinkService) *LinkHandler {
+func NewLinkHandler(linkS *service.LinkService, baseURL string) *LinkHandler {
 	return &LinkHandler{
 		linkService: linkS,
+		baseURL:     baseURL,
 	}
 }
 
@@ -78,4 +80,54 @@ func (h *LinkHandler) RedirectLink(c fiber.Ctx) error {
 	}
 
 	return c.Redirect().To(url)
+}
+
+func (h *LinkHandler) LinkStatistic(c fiber.Ctx) error {
+	userID, ok := c.Locals("user_id").(uuid.UUID)
+	if !ok {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Unauthorized",
+		})
+	}
+
+	code := c.Params("code")
+	if code == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Укажите код",
+		})
+	}
+
+	period := c.Query("period")
+	if period != "" && period != "day" && period != "week" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Неверно указан период",
+		})
+	}
+
+	link, err := h.linkService.LinkStatistic(userID, code, period)
+
+	if err != nil {
+		if errors.Is(err, service.ErrLinkNotFound) {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+				"error": "Ссылка не найдена",
+			})
+		}
+
+		log.Printf("[ERROR] LinkService.LinkStatistic: %s", err.Error())
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Внутренняя ошибка сервера",
+		})
+	}
+
+	if period == "" {
+		period = "all"
+	}
+
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"originalUrl": link.OriginalURL,
+		"shortUrl":    h.baseURL + "/" + link.ShortCode,
+		"period":      period,
+		"clicksCount": len(link.Clicks),
+	})
+
 }

@@ -14,6 +14,8 @@ type Link struct {
 	ExpiresAt   *time.Time `json:"expires_at"`
 	ClicksCount int64      `json:"clicks_count" gorm:"not null;default:0"`
 
+	Clicks []Click
+
 	UserID uuid.UUID `json:"user_id" gorm:"type:uuid;not null;index"`
 
 	CreatedAt time.Time `json:"created_at"`

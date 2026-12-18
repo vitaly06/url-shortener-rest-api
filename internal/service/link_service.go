@@ -13,12 +13,14 @@ import (
 )
 
 type LinkService struct {
-	linkRepo *repository.LinkRepository
+	linkRepo  *repository.LinkRepository
+	clickRepo *repository.ClickRepository
 }
 
-func NewLinkService(linkR *repository.LinkRepository) *LinkService {
+func NewLinkService(linkR *repository.LinkRepository, clickR *repository.ClickRepository) *LinkService {
 	return &LinkService{
-		linkRepo: linkR,
+		linkRepo:  linkR,
+		clickRepo: clickR,
 	}
 }
 
@@ -73,11 +75,46 @@ func (s *LinkService) RedirectLink(code string) (string, error) {
 		return "", err
 	}
 
-	if err := s.linkRepo.IncrementClicks(checkLink.ID); err != nil {
+	link, err := s.linkRepo.IncrementClicks(checkLink.ID)
+	if err != nil {
+		return "", err
+	}
+
+	click := domain.Click{
+		ID:     uuid.UUID(uuid.New()),
+		LinkID: link.ID,
+	}
+
+	if err := s.clickRepo.CreateClick(&click); err != nil {
 		return "", err
 	}
 
 	return checkLink.OriginalURL, nil
+
+}
+
+func (s *LinkService) LinkStatistic(userID uuid.UUID, code, period string) (*domain.Link, error) {
+	checkLink, err := s.linkRepo.GetByCode(code)
+
+	if errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, ErrLinkNotFound
+	}
+
+	if err != nil {
+		return nil, err
+	}
+
+	if checkLink.UserID != userID {
+		return nil, ErrLinkNotFound
+	}
+
+	infoLink, err := s.linkRepo.StatisticByLinkId(checkLink.ID, period)
+
+	if err != nil {
+		return nil, err
+	}
+
+	return infoLink, nil
 
 }
 
