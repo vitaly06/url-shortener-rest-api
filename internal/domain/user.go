@@ -11,6 +11,8 @@ type User struct {
 	Email    string    `json:"email" gorm:"type:varchar(255);uniqueIndex;not null"`
 	Password string    `json:"-"`
 
+	Links []Link
+
 	CreatedAt time.Time `json:"created_at"`
 	UpdatedAt time.Time `json:"updated_at"`
 }

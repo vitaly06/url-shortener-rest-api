@@ -41,8 +41,14 @@ func main() {
 	authS := service.NewAuthService(userR, tokenR, cfg.JwtSecret, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 	authH := handler.NewAuthHandler(authS, cfg.AccessTokenTTL, cfg.RefreshTokenTTL)
 
+	// Link module
+	linkR := repository.NewLinkRepository(db)
+	linkS := service.NewLinkService(linkR)
+	linkH := handler.NewLinkHandler(linkS)
+
 	// Routes
 	routes.AuthRoutes(app, authH)
+	routes.LinkRoutes(app, linkH, cfg.JwtSecret)
 
 	fmt.Printf("App successfully started on port :%s\n", cfg.Port)
 	log.Fatal(app.Listen(":" + cfg.Port))
