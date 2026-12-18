@@ -20,6 +20,7 @@ type Config struct {
 	RedisPassword   string
 	AccessTokenTTL  time.Duration
 	RefreshTokenTTL time.Duration
+	BaseURL         string
 }
 
 func Load() *Config {
@@ -51,6 +52,7 @@ func Load() *Config {
 		RedisPassword:   LoadEnv("REDIS_PASSWORD", ""),
 		AccessTokenTTL:  accessTTL,
 		RefreshTokenTTL: refreshTTL,
+		BaseURL:         LoadEnv("BASE_URL", "http://localhost:3000"),
 	}
 }
 

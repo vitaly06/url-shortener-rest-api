@@ -1,6 +1,7 @@
 package repository
 
 import (
+	"github.com/google/uuid"
 	"github.com/vitaly06/url-shortener-rest-api/internal/domain"
 	"gorm.io/gorm"
 )
@@ -33,4 +34,10 @@ func (r *LinkRepository) GetByCode(code string) (*domain.Link, error) {
 	}
 
 	return &link, nil
+}
+
+func (r *LinkRepository) IncrementClicks(id uuid.UUID) error {
+	return r.db.Model(&domain.Link{}).
+		Where("id = ?", id).
+		UpdateColumn("clicks_count", gorm.Expr("clicks_count + 1")).Error
 }

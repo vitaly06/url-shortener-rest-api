@@ -1,6 +1,7 @@
 package handler
 
 import (
+	"errors"
 	"log"
 
 	"github.com/gofiber/fiber/v3"
@@ -51,4 +52,30 @@ func (h *LinkHandler) CreateLink(c fiber.Ctx) error {
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
 		"link": createdLink,
 	})
+}
+
+func (h *LinkHandler) RedirectLink(c fiber.Ctx) error {
+	code := c.Params("code")
+	if code == "" {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Неверный code",
+		})
+	}
+
+	url, err := h.linkService.RedirectLink(code)
+
+	if err != nil {
+		if errors.Is(err, service.ErrLinkNotFound) {
+			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
+				"error": "Ссылка не найдена",
+			})
+		}
+
+		log.Printf("[ERROR] LinkService.RedirectLink: %s", err.Error())
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Внутренняя ошибка сервера",
+		})
+	}
+
+	return c.Redirect().To(url)
 }
