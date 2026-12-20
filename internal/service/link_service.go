@@ -118,6 +118,20 @@ func (s *LinkService) LinkStatistic(userID uuid.UUID, code, period string) (*dom
 
 }
 
+func (s *LinkService) GetUserLinks(userID uuid.UUID) ([]*domain.Link, error) {
+	links, err := s.linkRepo.GetUserLinks(userID)
+
+	if err != nil && !errors.Is(err, gorm.ErrRecordNotFound) {
+		return nil, err
+	}
+
+	if links == nil {
+		return []*domain.Link{}, nil
+	}
+
+	return links, nil
+}
+
 func GenerateCode(length int) (string, error) {
 	result := make([]byte, length)
 	charsetLen := big.NewInt(int64(len(charset)))

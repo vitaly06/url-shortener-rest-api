@@ -79,3 +79,13 @@ func (r *LinkRepository) StatisticByLinkId(linkID uuid.UUID, period string) (*do
 
 	return &link, nil
 }
+
+func (r *LinkRepository) GetUserLinks(userID uuid.UUID) ([]*domain.Link, error) {
+	var links []*domain.Link
+
+	if err := r.db.Where("user_id = ?", userID).Find(&links).Error; err != nil {
+		return nil, err
+	}
+
+	return links, nil
+}

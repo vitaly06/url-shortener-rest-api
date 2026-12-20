@@ -131,3 +131,25 @@ func (h *LinkHandler) LinkStatistic(c fiber.Ctx) error {
 	})
 
 }
+
+func (h *LinkHandler) GetUserLinks(c fiber.Ctx) error {
+	userID, ok := c.Locals("user_id").(uuid.UUID)
+	if !ok {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Unauthorized",
+		})
+	}
+
+	links, err := h.linkService.GetUserLinks(userID)
+
+	if err != nil {
+		log.Printf("[ERROR] LinkService.GetUserLinks: %s", err.Error())
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Внутренняя ошибка сервера",
+		})
+	}
+
+	return c.Status(fiber.StatusOK).JSON(fiber.Map{
+		"links": links,
+	})
+}
