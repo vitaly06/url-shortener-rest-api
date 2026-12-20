@@ -2,7 +2,6 @@ package handler
 
 import (
 	"errors"
-	"log"
 
 	"github.com/gofiber/fiber/v3"
 	"github.com/google/uuid"
@@ -25,30 +24,23 @@ func (h *LinkHandler) CreateLink(c fiber.Ctx) error {
 	userID, ok := c.Locals("user_id").(uuid.UUID)
 
 	if !ok {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{"error": "Unauthorized"})
+		return errorResponse(c, 401, "Unauthorized")
 	}
 
 	var req CreateLinkRequest
 
 	if err := c.Bind().Body(&req); err != nil {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Invalid request body",
-		})
+		return errorResponse(c, 400, "Invalid request body")
 	}
 
 	if req.Link == "" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Ссылка обязательна для заполнения",
-		})
+		return errorResponse(c, 400, "Ссылка обязательна для заполнения")
 	}
 
 	createdLink, err := h.linkService.CreateLink(req.Link, userID)
 
 	if err != nil {
-		log.Printf("[ERROR] LinkService.CreateLink: %s", err.Error())
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Внутренняя ошибка сервера",
-		})
+		return internalServerError(c, "LinkService.CreateLink", err)
 	}
 
 	return c.Status(fiber.StatusCreated).JSON(fiber.Map{
@@ -59,24 +51,17 @@ func (h *LinkHandler) CreateLink(c fiber.Ctx) error {
 func (h *LinkHandler) RedirectLink(c fiber.Ctx) error {
 	code := c.Params("code")
 	if code == "" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Неверный code",
-		})
+		return errorResponse(c, 400, "Неверный code")
 	}
 
 	url, err := h.linkService.RedirectLink(code)
 
 	if err != nil {
 		if errors.Is(err, service.ErrLinkNotFound) {
-			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-				"error": "Ссылка не найдена",
-			})
+			return errorResponse(c, 404, "Ссылка не найдена")
 		}
 
-		log.Printf("[ERROR] LinkService.RedirectLink: %s", err.Error())
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Внутренняя ошибка сервера",
-		})
+		return internalServerError(c, "LinkService.RedirectLink", err)
 	}
 
 	return c.Redirect().To(url)
@@ -85,38 +70,26 @@ func (h *LinkHandler) RedirectLink(c fiber.Ctx) error {
 func (h *LinkHandler) LinkStatistic(c fiber.Ctx) error {
 	userID, ok := c.Locals("user_id").(uuid.UUID)
 	if !ok {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-			"error": "Unauthorized",
-		})
+		return errorResponse(c, 401, "Unauthorized")
 	}
 
 	code := c.Params("code")
 	if code == "" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Укажите код",
-		})
+		return errorResponse(c, 400, "Укажите код")
 	}
 
 	period := c.Query("period")
 	if period != "" && period != "day" && period != "week" {
-		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
-			"error": "Неверно указан период",
-		})
+		return errorResponse(c, 400, "Неверно указан период")
 	}
 
 	link, err := h.linkService.LinkStatistic(userID, code, period)
 
 	if err != nil {
 		if errors.Is(err, service.ErrLinkNotFound) {
-			return c.Status(fiber.StatusNotFound).JSON(fiber.Map{
-				"error": "Ссылка не найдена",
-			})
+			return errorResponse(c, 404, "Ссылка не найдена")
 		}
-
-		log.Printf("[ERROR] LinkService.LinkStatistic: %s", err.Error())
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Внутренняя ошибка сервера",
-		})
+		return internalServerError(c, "LinkService.LinkStatistic", err)
 	}
 
 	if period == "" {
@@ -135,18 +108,13 @@ func (h *LinkHandler) LinkStatistic(c fiber.Ctx) error {
 func (h *LinkHandler) GetUserLinks(c fiber.Ctx) error {
 	userID, ok := c.Locals("user_id").(uuid.UUID)
 	if !ok {
-		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-			"error": "Unauthorized",
-		})
+		return errorResponse(c, 401, "Unauthorized")
 	}
 
 	links, err := h.linkService.GetUserLinks(userID)
 
 	if err != nil {
-		log.Printf("[ERROR] LinkService.GetUserLinks: %s", err.Error())
-		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
-			"error": "Внутренняя ошибка сервера",
-		})
+		return internalServerError(c, "LinkService.GetUserLinks", err)
 	}
 
 	return c.Status(fiber.StatusOK).JSON(fiber.Map{
